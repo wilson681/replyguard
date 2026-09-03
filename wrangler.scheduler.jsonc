@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "replyguard-reminder-scheduler",
+  "main": "workers/reminder-scheduler.ts",
+  "compatibility_date": "2026-09-03",
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "services": [
+    {
+      "binding": "REPLYGUARD_APP",
+      "service": "replyguard"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}
