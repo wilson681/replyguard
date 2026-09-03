@@ -56,9 +56,11 @@ export async function scanAndSendReminders(now = new Date()) {
 
   const reminderLogs = (logs || []) as ReminderLogRow[];
   const eligible = conversations.filter((conversation) => {
+    const currentMessagePrefix = `${conversation.id}:${conversation.last_customer_message_at || "missing"}:`;
     const lastSuccess = reminderLogs.find(
       (log) =>
         log.conversation_id === conversation.id &&
+        log.dedupe_key.startsWith(currentMessagePrefix) &&
         ["SENT", "DELIVERED", "READ"].includes(log.delivery_status),
     );
     return calculateReminderEligibility({
@@ -120,6 +122,8 @@ export async function scanAndSendReminders(now = new Date()) {
       eligible: claimed.length,
       sent: true,
       batchId,
+      metaHttpStatus: delivery.httpStatus,
+      metaResponse: delivery.result,
       metaMessageId: delivery.messageId,
     };
   } catch (error) {

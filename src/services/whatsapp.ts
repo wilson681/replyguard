@@ -281,5 +281,5 @@ export async function sendWhatsAppText(recipient: string, text: string) {
       result.error?.message || `Meta WhatsApp request failed (${response.status}).`,
     );
   }
-  return { messageId, result };
+  return { httpStatus: response.status, messageId, result };
 }
