@@ -8,7 +8,7 @@ import {
   Timer,
   UserRound,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/page-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -155,16 +155,22 @@ function ConversationPanel({
   conversation,
   now,
   onHandled,
+  realtimeRevision,
 }: {
   conversation: ConversationWithContact;
   now: Date;
   onHandled: () => void;
+  realtimeRevision: number;
 }) {
-  const { data: detail, loading } = useApiData<ConversationDetail>(
+  const { data: detail, loading, refresh } = useApiData<ConversationDetail>(
     `/api/conversations?id=${conversation.id}`,
   );
   const name = conversation.contact.name || conversation.contact.phone;
   const messages = detail?.messages || [];
+
+  useEffect(() => {
+    if (realtimeRevision) void refresh();
+  }, [realtimeRevision, refresh]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -236,7 +242,17 @@ export function PendingScreen() {
   const now = useNow();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  useConversationRealtime(refresh);
+  const [detailRevision, setDetailRevision] = useState(0);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeMobileDetail = (event: MediaQueryListEvent | MediaQueryList) => {
+      if (event.matches) setMobileOpen(false);
+    };
+    closeMobileDetail(desktop);
+    desktop.addEventListener("change", closeMobileDetail);
+    return () => desktop.removeEventListener("change", closeMobileDetail);
+  }, []);
 
   const effectiveSelectedId =
     selectedId && data?.conversations.some((item) => item.id === selectedId)
@@ -246,6 +262,15 @@ export function PendingScreen() {
     () => data?.conversations.find((item) => item.id === effectiveSelectedId) || null,
     [data, effectiveSelectedId],
   );
+
+  useConversationRealtime(refresh, {
+    onMessageInsert: (message) => {
+      if (message.conversation_id === effectiveSelectedId) {
+        setDetailRevision((revision) => revision + 1);
+      }
+    },
+    onReconnect: () => setDetailRevision((revision) => revision + 1),
+  });
 
   const handled = useCallback(() => {
     setMobileOpen(false);
@@ -303,7 +328,7 @@ export function PendingScreen() {
                   active={conversation.id === effectiveSelectedId}
                   onClick={() => {
                     setSelectedId(conversation.id);
-                    setMobileOpen(true);
+                    setMobileOpen(window.matchMedia("(max-width: 1023px)").matches);
                   }}
                 />
               ))}
@@ -312,7 +337,13 @@ export function PendingScreen() {
 
           <aside className="hidden min-h-0 lg:block" aria-label="Conversation detail">
             {selected ? (
-              <ConversationPanel conversation={selected} now={now} onHandled={handled} />
+              <ConversationPanel
+                key={selected.id}
+                conversation={selected}
+                now={now}
+                onHandled={handled}
+                realtimeRevision={detailRevision}
+              />
             ) : (
               <div className="grid h-full place-items-center px-8 text-center text-sm text-muted-foreground">
                 <div>
@@ -331,7 +362,15 @@ export function PendingScreen() {
             <SheetTitle>Conversation</SheetTitle>
             <SheetDescription>Customer messages and follow-up actions.</SheetDescription>
           </SheetHeader>
-          {selected && <ConversationPanel conversation={selected} now={now} onHandled={handled} />}
+          {selected && (
+            <ConversationPanel
+              key={selected.id}
+              conversation={selected}
+              now={now}
+              onHandled={handled}
+              realtimeRevision={detailRevision}
+            />
+          )}
         </SheetContent>
       </Sheet>
     </div>

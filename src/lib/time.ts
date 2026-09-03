@@ -1,5 +1,13 @@
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
 
+export interface ZonedDateTimeParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+}
+
 export function formatWaitingTime(
   since: string | Date | null,
   now: Date = new Date(),
@@ -41,6 +49,83 @@ export function getZonedParts(date: Date, timezone = DEFAULT_TIMEZONE) {
     weekday: parts.weekday,
     minutes: Number(parts.hour) * 60 + Number(parts.minute),
   };
+}
+
+export function getZonedDateTimeParts(
+  date: Date,
+  timezone = DEFAULT_TIMEZONE,
+): ZonedDateTimeParts {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(
+    formatter
+      .formatToParts(date)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+  };
+}
+
+function timezoneOffsetMilliseconds(date: Date, timezone: string) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(
+    formatter
+      .formatToParts(date)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+  const representedAsUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return representedAsUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+export function zonedDateTimeToDate(
+  parts: ZonedDateTimeParts,
+  timezone = DEFAULT_TIMEZONE,
+) {
+  const utcGuess = Date.UTC(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+  );
+  let offset = timezoneOffsetMilliseconds(new Date(utcGuess), timezone);
+  let result = new Date(utcGuess - offset);
+  const resolvedOffset = timezoneOffsetMilliseconds(result, timezone);
+  if (resolvedOffset !== offset) {
+    offset = resolvedOffset;
+    result = new Date(utcGuess - offset);
+  }
+  return result;
 }
 
 function clockToMinutes(clock: string) {

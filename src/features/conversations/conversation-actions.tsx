@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock3, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -16,20 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { DEFAULT_TIMEZONE } from "@/lib/constants";
-import { tomorrowMorning } from "@/lib/time";
+import { RemindLaterDialog } from "@/features/conversations/remind-later-dialog";
 
 async function runAction(id: string, body: object) {
   const response = await fetch(`/api/conversations/${id}/actions`, {
@@ -55,7 +42,6 @@ export function ConversationActions({
 }) {
   const [working, setWorking] = useState(false);
   const [snoozeOpen, setSnoozeOpen] = useState(false);
-  const [custom, setCustom] = useState("");
 
   async function markHandled() {
     setWorking(true);
@@ -83,13 +69,6 @@ export function ConversationActions({
       setWorking(false);
     }
   }
-
-  const options = [
-    { label: "In 1 hour", date: () => new Date(Date.now() + 60 * 60 * 1000) },
-    { label: "In 2 hours", date: () => new Date(Date.now() + 2 * 60 * 60 * 1000) },
-    { label: "In 3 hours", date: () => new Date(Date.now() + 3 * 60 * 60 * 1000) },
-    { label: "Tomorrow morning", date: () => tomorrowMorning(new Date(), DEFAULT_TIMEZONE) },
-  ];
 
   return (
     <div className={compact ? "grid grid-cols-2 gap-2" : "flex flex-wrap gap-2"}>
@@ -124,60 +103,13 @@ export function ConversationActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Sheet open={snoozeOpen} onOpenChange={setSnoozeOpen}>
-        <SheetTrigger asChild>
-          <Button
-            variant="ghost"
-            className={compact ? "col-span-2 min-h-11" : "min-h-11 flex-1"}
-          >
-            <Clock3 className="size-4" />
-            Remind later
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="bottom" className="mx-auto max-h-[88dvh] max-w-xl rounded-t-3xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <SheetHeader className="text-left">
-            <SheetTitle>Remind me later</SheetTitle>
-            <SheetDescription>Pause reminders until a better time.</SheetDescription>
-          </SheetHeader>
-          <div className="grid gap-2 py-4">
-            {options.map((option) => (
-              <Button
-                key={option.label}
-                variant="outline"
-                className="min-h-12 justify-start px-4"
-                disabled={working}
-                onClick={() => void snooze(option.date())}
-              >
-                {option.label}
-              </Button>
-            ))}
-            <div className="mt-2 space-y-2 rounded-xl border bg-secondary/50 p-3">
-              <Label htmlFor={`custom-snooze-${conversationId}`}>Custom time</Label>
-              <div className="flex gap-2">
-                <Input
-                  id={`custom-snooze-${conversationId}`}
-                  type="datetime-local"
-                  className="min-h-11"
-                  value={custom}
-                  onChange={(event) => setCustom(event.target.value)}
-                />
-                <Button
-                  className="min-h-11"
-                  disabled={!custom || working}
-                  onClick={() => void snooze(new Date(custom))}
-                >
-                  Set
-                </Button>
-              </div>
-            </div>
-          </div>
-          <SheetFooter>
-            <SheetClose asChild>
-              <Button variant="ghost" className="min-h-11">Cancel</Button>
-            </SheetClose>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+      <RemindLaterDialog
+        open={snoozeOpen}
+        onOpenChange={setSnoozeOpen}
+        working={working}
+        onSetReminder={snooze}
+        triggerClassName={compact ? "col-span-2" : undefined}
+      />
     </div>
   );
 }
