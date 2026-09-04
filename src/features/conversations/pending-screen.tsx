@@ -404,7 +404,7 @@ export function PendingScreen() {
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="h-[88dvh] gap-0 overflow-hidden rounded-t-3xl p-0 lg:hidden"
+          className="h-[88dvh] max-h-[88dvh] gap-0 overflow-hidden rounded-t-3xl p-0 lg:hidden"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Conversation</SheetTitle>
