@@ -8,7 +8,7 @@ import {
   Timer,
   UserRound,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/page-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -167,10 +167,18 @@ function ConversationPanel({
   );
   const name = conversation.contact.name || conversation.contact.phone;
   const messages = detail?.messages || [];
+  const messagesViewportRef = useRef<HTMLDivElement>(null);
+  const latestMessageId = messages.at(-1)?.id;
 
   useEffect(() => {
     if (realtimeRevision) void refresh();
   }, [realtimeRevision, refresh]);
+
+  useEffect(() => {
+    const viewport = messagesViewportRef.current;
+    if (!viewport || loading) return;
+    viewport.scrollTop = viewport.scrollHeight;
+  }, [conversation.id, latestMessageId, loading]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -192,7 +200,7 @@ function ConversationPanel({
         </Badge>
       </div>
       <Separator />
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+      <div ref={messagesViewportRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
         <p className="mb-4 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">Recent messages</p>
         {loading ? (
           <div className="space-y-3">

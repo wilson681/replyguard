@@ -96,6 +96,38 @@
   }
 }
 
+@layer components {
+  [data-sonner-toast].cn-toast[data-styled="true"] {
+    padding-inline-end: 4rem;
+  }
+
+  [data-sonner-toast].cn-toast[data-styled="true"] [data-close-button] {
+    top: 50%;
+    right: 0.5rem;
+    left: auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translateY(-50%);
+    border-color: transparent;
+    background: transparent;
+    color: currentColor;
+    opacity: 0.78;
+  }
+
+  [data-sonner-toast].cn-toast[data-styled="true"] [data-close-button]:hover {
+    border-color: transparent;
+    background: color-mix(in oklab, currentColor 12%, transparent);
+    opacity: 1;
+  }
+
+  [data-sonner-toast].cn-toast[data-styled="true"] [data-close-button]:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

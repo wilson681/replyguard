@@ -65,28 +65,16 @@ function TimingField({
         <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
       </div>
-      {customMode ? (
-        <div className="flex items-center gap-2">
-          <Input
-            id={id}
-            type="number"
-            min={1}
-            max={10_080}
-            className="min-h-11"
-            value={value}
-            onChange={(event) => onChange(Number(event.target.value))}
-            aria-label={`${label} in minutes`}
-          />
-          <Button type="button" variant="ghost" className="min-h-11 px-3" onClick={() => setCustom(false)}>
-            Presets
-          </Button>
-        </div>
-      ) : (
+      <div className="space-y-2">
         <Select
-          value={String(value)}
+          value={customMode ? "custom" : String(value)}
           onValueChange={(next) => {
-            if (next === "custom") setCustom(true);
-            else onChange(Number(next));
+            if (next === "custom") {
+              setCustom(true);
+              return;
+            }
+            setCustom(false);
+            onChange(Number(next));
           }}
         >
           <SelectTrigger id={id} className="min-h-11 w-full">
@@ -99,13 +87,24 @@ function TimingField({
             <SelectItem value="custom">Custom minutes</SelectItem>
           </SelectContent>
         </Select>
-      )}
+        {customMode && (
+          <Input
+            type="number"
+            min={1}
+            max={10_080}
+            className="min-h-11"
+            value={value}
+            onChange={(event) => onChange(Number(event.target.value))}
+            aria-label={`${label} custom minutes`}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
 export function SettingsScreen() {
-  const { data, error, loading, refresh } = useApiData<SettingsPayload>("/api/settings");
+  const { data, setData, error, loading, refresh } = useApiData<SettingsPayload>("/api/settings");
   const [draft, setSettings] = useState<ReminderSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const settings = draft || data?.settings || null;
@@ -121,7 +120,7 @@ export function SettingsScreen() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!settings) return;
+    if (!settings || !data) return;
     setSaving(true);
     try {
       const response = await fetch("/api/settings", {
@@ -139,7 +138,8 @@ export function SettingsScreen() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Could not save settings.");
-      setSettings(payload.settings);
+      setData({ ...data, settings: payload.settings });
+      setSettings(null);
       toast.success("Settings saved");
     } catch (reason) {
       toast.error(reason instanceof Error ? reason.message : "Could not save settings.");
@@ -148,13 +148,21 @@ export function SettingsScreen() {
     }
   }
 
+  const demoTimingOptions = data.demoMode
+    ? [
+        { value: 1, label: "1 minute · Demo" },
+        { value: 2, label: "2 minutes · Demo" },
+        { value: 3, label: "3 minutes · Demo" },
+      ]
+    : [];
   const firstOptions = [
-    ...(data.demoMode ? [{ value: 1, label: "1 minute · Demo" }] : []),
+    ...demoTimingOptions,
     { value: 60, label: "1 hour" },
     { value: 120, label: "2 hours" },
     { value: 180, label: "3 hours" },
   ];
   const repeatOptions = [
+    ...demoTimingOptions,
     { value: 60, label: "1 hour" },
     { value: 120, label: "2 hours" },
     { value: 180, label: "3 hours" },
@@ -169,10 +177,13 @@ export function SettingsScreen() {
           <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Settings</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Choose when and where ReplyGuard nudges you.</p>
         </div>
-        <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={saving}>
-          {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          Save settings
-        </Button>
+        <div className="flex flex-col gap-2 sm:items-end">
+          {draft && <p className="text-xs font-medium text-amber-700" role="status">Unsaved changes</p>}
+          <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={saving}>
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            Save settings
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.35fr_0.85fr] lg:items-start">

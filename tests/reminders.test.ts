@@ -126,4 +126,15 @@ describe("reminder eligibility", () => {
       }),
     ).toMatchObject({ eligible: false, reason: "repeat_too_soon" });
   });
+
+  it("allows a repeat once the selected interval has elapsed", () => {
+    expect(
+      calculateReminderEligibility({
+        conversation: conversation("1", "Jason"),
+        settings: { ...settings, first_reminder_minutes: 1, repeat_reminder_minutes: 2 },
+        lastSuccessfulReminderAt: "2026-09-03T03:58:00.000Z",
+        now,
+      }),
+    ).toMatchObject({ eligible: true, reason: "eligible" });
+  });
 });
