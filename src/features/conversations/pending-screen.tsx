@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
   Clock3,
   MessageCircle,
   Timer,
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/page-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -155,11 +157,15 @@ function ConversationPanel({
   conversation,
   now,
   onHandled,
+  onBack,
+  compactActions = false,
   realtimeRevision,
 }: {
   conversation: ConversationWithContact;
   now: Date;
   onHandled: () => void;
+  onBack?: () => void;
+  compactActions?: boolean;
   realtimeRevision: number;
 }) {
   const { data: detail, loading, refresh } = useApiData<ConversationDetail>(
@@ -182,24 +188,53 @@ function ConversationPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-start justify-between gap-4 py-5 ps-5 pe-16 sm:ps-6 sm:pe-16 lg:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar className="size-11 shrink-0 border">
-            <AvatarFallback className="bg-accent text-sm font-semibold text-accent-foreground">
+      {onBack ? (
+        <div
+          className="flex min-h-16 shrink-0 items-center gap-2 border-b bg-card px-2 pe-4"
+          data-mobile-conversation-bar
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-11 shrink-0 rounded-full"
+            onClick={onBack}
+            aria-label={`Back to conversations from ${name}`}
+          >
+            <ChevronLeft className="size-5" />
+          </Button>
+          <Avatar className="size-9 shrink-0 border">
+            <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
               {initials(conversation.contact.name, conversation.contact.phone)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold tracking-[-0.015em]">{name}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">+{conversation.contact.phone.replace(/^\+/, "")}</p>
+            <h2 className="truncate text-[15px] font-semibold tracking-[-0.015em]">{name}</h2>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">WhatsApp conversation</p>
           </div>
         </div>
-        <Badge variant="outline" className="gap-1.5 rounded-full border-amber-200 bg-amber-50 font-medium text-amber-800">
-          <Clock3 className="size-3" />
-          {formatWaitingTime(conversation.last_customer_message_at, now)}
-        </Badge>
-      </div>
-      <Separator />
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-4 py-5 ps-5 pe-16 sm:ps-6 sm:pe-16 lg:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar className="size-11 shrink-0 border">
+                <AvatarFallback className="bg-accent text-sm font-semibold text-accent-foreground">
+                  {initials(conversation.contact.name, conversation.contact.phone)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-semibold tracking-[-0.015em]">{name}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">+{conversation.contact.phone.replace(/^\+/, "")}</p>
+              </div>
+            </div>
+            <Badge variant="outline" className="gap-1.5 rounded-full border-amber-200 bg-amber-50 font-medium text-amber-800">
+              <Clock3 className="size-3" />
+              {formatWaitingTime(conversation.last_customer_message_at, now)}
+            </Badge>
+          </div>
+          <Separator />
+        </>
+      )}
       <div ref={messagesViewportRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
         <p className="mb-4 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">Recent messages</p>
         {loading ? (
@@ -232,11 +267,12 @@ function ConversationPanel({
           </div>
         )}
       </div>
-      <div className="border-t bg-card px-5 py-4 sm:px-6">
+      <div className={cn("border-t bg-card px-5 py-4 sm:px-6", compactActions && "safe-bottom")}>
         <ConversationActions
           conversationId={conversation.id}
           phone={conversation.contact.phone}
           onHandled={onHandled}
+          compact={compactActions}
         />
       </div>
     </div>
@@ -365,7 +401,11 @@ export function PendingScreen() {
       )}
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="bottom" className="h-[88dvh] rounded-t-3xl p-0 lg:hidden">
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="h-[88dvh] gap-0 overflow-hidden rounded-t-3xl p-0 lg:hidden"
+        >
           <SheetHeader className="sr-only">
             <SheetTitle>Conversation</SheetTitle>
             <SheetDescription>Customer messages and follow-up actions.</SheetDescription>
@@ -376,6 +416,8 @@ export function PendingScreen() {
               conversation={selected}
               now={now}
               onHandled={handled}
+              onBack={() => setMobileOpen(false)}
+              compactActions
               realtimeRevision={detailRevision}
             />
           )}
